@@ -15,7 +15,6 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-
 from queries import Questions
 
 ROOT = Path(__file__).resolve().parents[2]

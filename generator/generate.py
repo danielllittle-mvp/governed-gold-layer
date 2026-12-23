@@ -55,9 +55,7 @@ def tracking_ids(team_id):
 
 def reference_tables():
     return {
-        "silver_teams": [
-            {"team_id": team, "team_name": f"Club {team[-2:]}"} for team in TEAMS
-        ],
+        "silver_teams": [{"team_id": team, "team_name": f"Club {team[-2:]}"} for team in TEAMS],
         "silver_stats_players": [
             {
                 "stats_player_id": f"S{1000 + number}",

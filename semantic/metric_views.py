@@ -1,17 +1,16 @@
 """Publish the metrics glossary as Databricks metric views, and check them.
 
-    python semantic/metric_views.py show       print the SQL without running it
-    python semantic/metric_views.py publish    create or replace the metric views
-    python semantic/metric_views.py check      compare them with the gold views
+python semantic/metric_views.py show       print the SQL without running it
+python semantic/metric_views.py publish    create or replace the metric views
+python semantic/metric_views.py check      compare them with the gold views
 """
 
 import argparse
 import os
 import sys
 
-import yaml
-
 import glossary as glossary_file
+import yaml
 
 CATALOGS = {"dev": "dev_governed", "prod": "governed"}
 SCHEMA = "analytics"
@@ -40,10 +39,7 @@ def source(glossary, view, prefix):
             f"FROM {prefix}.{part['source']} GROUP BY {grain}) AS {name} "
             f"ON base.{grain} = {name}.{grain}"
         )
-    return (
-        f"SELECT {', '.join(columns)} FROM {prefix}.{view['source']} AS base "
-        + " ".join(joins)
-    )
+    return f"SELECT {', '.join(columns)} FROM {prefix}.{view['source']} AS base " + " ".join(joins)
 
 
 def definition(glossary, view, prefix):

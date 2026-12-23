@@ -32,7 +32,7 @@ class Questions:
 
     def ask(self, sql, names, **parameters):
         rows = self.run(sql, parameters)
-        return [dict(zip(names, map(plain, row))) for row in rows]
+        return [dict(zip(names, map(plain, row), strict=True)) for row in rows]
 
     def months(self):
         """Return every month that has a sale or a game."""
@@ -72,11 +72,14 @@ class Questions:
         )[0]
 
         def moved(condition):
-            return self.ask(
-                f"SELECT MEASURE(net_ticket_revenue) FROM {self.tickets} WHERE {condition}",
-                ("net",),
-                **day,
-            )[0]["net"] or 0
+            return (
+                self.ask(
+                    f"SELECT MEASURE(net_ticket_revenue) FROM {self.tickets} WHERE {condition}",
+                    ("net",),
+                    **day,
+                )[0]["net"]
+                or 0
+            )
 
         steps = [
             ("fees", "Remove service fees", "ticket_fees", -(box_office["fees"] or 0)),
@@ -101,9 +104,7 @@ class Questions:
                     moved(earlier),
                 ),
             ]
-        unmatched = moved(
-            "game_date IS NULL" + (f" AND {SALE_MONTH} = {MONTH}" if month else "")
-        )
+        unmatched = moved("game_date IS NULL" + (f" AND {SALE_MONTH} = {MONTH}" if month else ""))
         if unmatched:
             timing.append(
                 (
@@ -124,7 +125,7 @@ class Questions:
 
         def listed(items):
             keys = ("id", "label", "metric", "amount")
-            return [dict(zip(keys, item)) for item in items]
+            return [dict(zip(keys, item, strict=True)) for item in items]
 
         start = total("Box office gross", "gross_ticket_sales", "sale date", box_office["gross"])
         middle = total("Ticketing net", "net_ticket_revenue", "sale date", ticketing["net"])
@@ -196,8 +197,7 @@ class Questions:
     def loads(self):
         """Return the latest load and any quarantined batches."""
         published = self.ask(
-            f"SELECT MAX(recorded_at) FROM {self.audit}.batch_events "
-            "WHERE status = 'published'",
+            f"SELECT MAX(recorded_at) FROM {self.audit}.batch_events WHERE status = 'published'",
             ("at",),
         )
         failures = self.ask(
