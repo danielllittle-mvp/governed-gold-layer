@@ -49,6 +49,45 @@ metrics:
       - game_date
     additive: true
     verified: true
+  - name: ticket_fees
+    description: Service fees charged on tickets sold, before refunds.
+    owner: ticketing
+    consumers:
+      - ticketing
+      - corporate_reporting
+    source: gold_ticket_sale
+    expression: coalesce(sum(fee) filter (where transaction_type = 'sale'), 0)
+    dates:
+      - sale_date
+      - game_date
+    additive: true
+    verified: false
+  - name: ticket_taxes
+    description: Taxes charged on tickets sold, before refunds.
+    owner: ticketing
+    consumers:
+      - ticketing
+      - corporate_reporting
+    source: gold_ticket_sale
+    expression: coalesce(sum(tax) filter (where transaction_type = 'sale'), 0)
+    dates:
+      - sale_date
+      - game_date
+    additive: true
+    verified: false
+  - name: ticket_refunds
+    description: Face value less discounts returned to customers, as a positive amount.
+    owner: ticketing
+    consumers:
+      - ticketing
+      - corporate_reporting
+    source: gold_ticket_sale
+    expression: coalesce(-sum(net_amount) filter (where transaction_type = 'refund'), 0)
+    dates:
+      - sale_date
+      - game_date
+    additive: true
+    verified: false
   - name: average_ticket_price
     description: Net ticket revenue divided by net paid seats.
     owner: ticketing
