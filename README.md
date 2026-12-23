@@ -32,6 +32,9 @@ Metrics are defined in `dbt/glossary/metrics.yml` and nowhere else.  Each entry 
 generator/             synthetic data, including batches with planted defects
 loader/                batch checks, quarantine and silver load
 semantic/              publishes and checks the metric views
+ci/                    checks gold models against the project standard
+tests/                 Python unit tests
+docs/decisions/        architecture decision records
 app/service/           Python service that reads the metric views
 app/web/               React interface
 dbt/
@@ -124,3 +127,23 @@ uvicorn --app-dir app/service main:app
 ```
 
 The application is then available at http://127.0.0.1:8000.  It reads development by default.  Set `APP_TARGET=prod` to read production.
+
+## Continuous integration
+
+Every pull request runs the Python style checks and unit tests, validates the glossary, builds the interface, and confirms that each gold model meets the project standard.  The standard requires a grain statement, an owner, a complete set of descriptions and a test that enforces the key.  A model that is not a view also requires a record in `docs/decisions`.
+
+Two further steps use Databricks and are off by default.  When the repository has a host, each pull request also builds and tests development.  When `DEPLOY_PRODUCTION` is set to `true`, each merge to `main` also builds, tests and publishes production.
+
+```bash
+gh variable set DBT_DATABRICKS_HOST --body "your-workspace.cloud.databricks.com"
+gh variable set DBT_DATABRICKS_HTTP_PATH --body "/sql/1.0/warehouses/your-warehouse"
+gh secret set DBT_DATABRICKS_TOKEN        # prompts for the value
+gh variable set DEPLOY_PRODUCTION --body true
+```
+
+To run the same checks locally:
+
+```bash
+pip install -r requirements-dev.txt
+ruff check . && ruff format --check . && pytest
+```
