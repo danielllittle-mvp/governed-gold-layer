@@ -6,7 +6,7 @@ All data in this project is synthetic.  No real team, player, customer, sponsor 
 
 ## Current status
 
-The project generates synthetic data, checks it, loads it into silver and builds seven tested gold views.  Eight metrics are published from the glossary as Databricks metric views, and a check confirms that they match it.
+The project generates synthetic data, checks it, loads it into silver and builds seven tested gold views.  Eleven metrics are published from the glossary as Databricks metric views, and a check confirms that they match it.  A small web application explains why two departments report different ticket revenue.
 
 ## Design
 
@@ -32,6 +32,8 @@ Metrics are defined in `dbt/glossary/metrics.yml` and nowhere else.  Each entry 
 generator/             synthetic data, including batches with planted defects
 loader/                batch checks, quarantine and silver load
 semantic/              publishes and checks the metric views
+app/service/           Python service that reads the metric views
+app/web/               React interface
 dbt/
   dbt_project.yml      view default, persisted descriptions, thresholds
   profiles.yml         dev and prod targets, no secrets
@@ -102,3 +104,23 @@ order by month;
 Ratios are stored as a numerator and a denominator, so they remain correct at any level of detail.  `total_game_revenue` combines two departments.  Each part is totaled per game before the parts are joined, so no revenue is counted twice.
 
 The `check` command calculates every metric directly from the gold views and compares it with the published result, for each game and in total.  It fails when a published view has been edited by hand, or when the glossary has changed and has not been published.
+
+## Reconciliation application
+
+The application begins with the box office figure and walks to the corporate figure, one step at a time: fees, taxes, refunds, and the difference between the sale date and the game date.  Each half of the walk is compared with its own published metric, and any unexplained amount is displayed as an error.  Three further pages show a game scorecard, the metric catalog, and the state of the latest load and tests.
+
+The interface contains no metric calculation.  Every figure is read from a metric view.  The Databricks token remains in the Python service and is never sent to the browser.
+
+Node.js 22 or later is required to build the interface.
+
+```bash
+cd app/web
+npm install
+npm run build
+cd ../..
+
+source .env
+uvicorn --app-dir app/service main:app
+```
+
+The application is then available at http://127.0.0.1:8000.  It reads development by default.  Set `APP_TARGET=prod` to read production.
