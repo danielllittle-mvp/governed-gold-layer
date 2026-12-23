@@ -2,7 +2,27 @@
 # Ratios: sum the numerator, sum the denominator, then divide.  Never average them.
 # combine_at: total each component to this grain before joining, so nothing is
 # counted twice.
-# verified: set to true only after the owner approves the definition.
+# verified: set to true only after the owner approves the definition.  An
+# unverified metric can be published to development but not to production.
+# Each view publishes the metrics of one gold source as a Databricks metric view.
+views:
+  - name: metrics_ticket_sale
+    source: gold_ticket_sale
+    dimensions: [game_id, game_date, sale_date, transaction_type]
+  - name: metrics_sponsorship_delivery
+    source: gold_sponsorship_delivery
+    dimensions: [game_id, game_date, sponsor_id, asset_id]
+  - name: metrics_possession
+    source: gold_possession
+    dimensions: [game_id, game_date, offense_team_id, defense_team_id, period]
+  - name: metrics_shot
+    source: gold_shot
+    dimensions: [game_id, game_date, team_id, shooter_id, shot_value]
+  # Combined metrics are totaled per game and joined to this source.
+  - name: metrics_game_revenue
+    source: gold_game
+    dimensions: [game_id, game_date, season]
+
 metrics:
   - name: gross_ticket_sales
     description: Face value less discounts, plus fees and taxes, before refunds.
@@ -101,10 +121,13 @@ metrics:
     owner: corporate_reporting
     consumers:
       - corporate_reporting
+    source: gold_game
     components:
-      - source: gold_ticket_sale
+      - name: net_ticket_revenue
+        source: gold_ticket_sale
         expression: sum(net_amount)
-      - source: gold_sponsorship_delivery
+      - name: delivered_sponsorship_value
+        source: gold_sponsorship_delivery
         expression: sum(delivered_value)
     combine_at: game_id
     dates:
