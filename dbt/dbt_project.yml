@@ -1,0 +1,33 @@
+name: governed_gold_layer
+version: "0.1.0"
+config-version: 2
+profile: governed_gold_layer
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+# Garbage time is a coaching decision, so the threshold is set here once.
+vars:
+  garbage_time_max_seconds: 360
+  garbage_time_min_margin: 20
+
+models:
+  governed_gold_layer:
+    marts:
+      # A model becomes a table only when it is measurably too slow to query,
+      # and incremental only when it is measurably too slow to build.
+      +materialized: view
+      +tags: ["gold"]
+      +persist_docs:
+        relation: true
+        columns: true
+
+seeds:
+  governed_gold_layer:
+    player_id_crosswalk:
+      +column_types:
+        player_id: string
+        stats_player_id: string
+        tracking_player_id: string

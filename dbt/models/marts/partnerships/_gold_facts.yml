@@ -1,0 +1,43 @@
+version: 2
+models:
+  - name: gold_sponsorship_delivery
+    description: One row per contracted asset per game.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asset_id
+              - source_game_id
+    columns:
+      - name: asset_id
+        description: Contracted asset.  Part of the key.
+        data_tests:
+          - not_null
+      - name: source_game_id
+        description: Game as sent by the source.  Part of the key.
+        data_tests:
+          - not_null
+      - name: game_id
+        description: Game, or '-1' when unmatched.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_game')
+                field: game_id
+              config:
+                severity: warn
+      - name: sponsor_id
+        description: Sponsor.
+      - name: game_date
+        description: Date of the game.  Null when the game is unmatched.
+      - name: units_contracted
+        description: Units promised.
+      - name: units_delivered
+        description: Units provided, including any beyond the contract.
+      - name: units_credited
+        description: Units provided, capped at the number contracted for the asset and game.
+      - name: contracted_value
+        description: Value of all contracted units.
+      - name: delivered_value
+        description: Contracted value of the units delivered, capped at the contract.

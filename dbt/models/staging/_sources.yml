@@ -1,0 +1,265 @@
+# Registers silver as dbt sources.  Silver is not rebuilt here.
+# Every source follows the active target, so that bad data can be loaded into
+# development without touching production.
+# Relationship tests sit on silver because gold replaces an unmatched key with '-1'.
+version: 2
+sources:
+  - name: schedule
+    description: Games and teams.
+    database: '{{ target.database }}'
+    schema: schedule
+    tables:
+      - name: silver_schedule
+        description: One row per game.
+        columns:
+          - name: game_id
+            description: Game identifier.
+          - name: season
+            description: Season label, such as 2026-27.
+          - name: game_date
+            description: Local date of the game.
+          - name: home_team_id
+            description: Home team.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_team')
+                    field: team_id
+                  config:
+                    severity: warn
+          - name: away_team_id
+            description: Away team.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_team')
+                    field: team_id
+                  config:
+                    severity: warn
+          - name: home_score
+            description: Final home score.
+          - name: away_score
+            description: Final away score.
+      - name: silver_teams
+        description: One row per team.
+        columns:
+          - name: team_id
+            description: Team identifier.
+          - name: team_name
+            description: Team name.
+  - name: ticketing
+    description: Ticket transactions as sent by the ticketing system.
+    database: '{{ target.database }}'
+    schema: ticketing
+    tables:
+      - name: silver_ticket_transactions
+        description: One row per seat per transaction.  All amounts are positive.
+        columns:
+          - name: transaction_id
+            description: Transaction identifier.
+          - name: seat_id
+            description: Seat identifier.
+          - name: game_id
+            description: Game the seat was sold for.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_game')
+                    field: game_id
+                  config:
+                    severity: warn
+          - name: account_id
+            description: Customer account.
+          - name: transaction_type
+            description: Sale, refund or comp.  An exchange is one refund and one sale.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values:
+                      - sale
+                      - refund
+                      - comp
+          - name: transaction_date
+            description: Date of the transaction.
+          - name: face_value
+            description: Printed price.
+            data_tests:
+              - not_null
+          - name: discount
+            description: Discount from face value.
+            data_tests:
+              - not_null
+          - name: fee
+            description: Service fee.
+            data_tests:
+              - not_null
+          - name: tax
+            description: Tax.
+            data_tests:
+              - not_null
+  - name: partnerships
+    description: Sponsorship assets and their delivery.
+    database: '{{ target.database }}'
+    schema: partnerships
+    tables:
+      - name: silver_sponsorship_delivery
+        description: One row per contracted asset per game.
+        columns:
+          - name: asset_id
+            description: Contracted asset.
+          - name: game_id
+            description: Game of delivery.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_game')
+                    field: game_id
+                  config:
+                    severity: warn
+          - name: sponsor_id
+            description: Sponsor.
+          - name: units_contracted
+            description: Units promised for the game.
+            data_tests:
+              - not_null
+          - name: units_delivered
+            description: Units provided at the game.
+            data_tests:
+              - not_null
+          - name: contracted_value
+            description: Value of all contracted units for the game.
+            data_tests:
+              - not_null
+  - name: league_stats
+    description: League statistics feed.
+    database: '{{ target.database }}'
+    schema: league_stats
+    tables:
+      - name: silver_stats_players
+        description: One row per player in the statistics feed.
+        columns:
+          - name: stats_player_id
+            description: Player identifier in this feed.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_player')
+                    field: stats_player_id
+                  config:
+                    severity: warn
+          - name: full_name
+            description: Player name.
+          - name: position
+            description: Listed position.
+  - name: player_tracking
+    description: Player tracking feed.
+    database: '{{ target.database }}'
+    schema: player_tracking
+    tables:
+      - name: silver_tracking_players
+        description: One row per player in the tracking feed.
+        columns:
+          - name: tracking_player_id
+            description: Player identifier in this feed.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_player')
+                    field: tracking_player_id
+                  config:
+                    severity: warn
+          - name: full_name
+            description: Player name.
+      - name: silver_possessions
+        description: One row per possession.
+        columns:
+          - name: possession_id
+            description: Possession identifier.
+          - name: game_id
+            description: Game.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_game')
+                    field: game_id
+                  config:
+                    severity: warn
+          - name: offense_team_id
+            description: Team with the ball.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_team')
+                    field: team_id
+                  config:
+                    severity: warn
+          - name: defense_team_id
+            description: Defending team.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_team')
+                    field: team_id
+                  config:
+                    severity: warn
+          - name: period
+            description: Period number.  Overtime begins at 5.
+          - name: seconds_remaining
+            description: Seconds left in the period at the start of the possession.
+          - name: score_margin
+            description: Offense score minus defense score at the start.
+          - name: points
+            description: Points scored, including free throws.
+            data_tests:
+              - not_null
+          - name: ended_in_turnover
+            description: True when the possession ended in a turnover.
+      - name: silver_shots
+        description: One row per shot attempt.
+        columns:
+          - name: shot_id
+            description: Shot identifier.
+          - name: possession_id
+            description: Possession of the shot.
+          - name: game_id
+            description: Game.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_game')
+                    field: game_id
+                  config:
+                    severity: warn
+          - name: team_id
+            description: Shooting team.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_team')
+                    field: team_id
+                  config:
+                    severity: warn
+          - name: tracking_player_id
+            description: Shooter, as identified by this feed.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('gold_player')
+                    field: tracking_player_id
+                  config:
+                    severity: warn
+          - name: location_x
+            description: Court position, in feet.
+          - name: location_y
+            description: Court position, in feet.
+          - name: shot_value
+            description: 2 or 3.
+          - name: shot_made
+            description: True when the shot was made.
+            data_tests:
+              - not_null
+          - name: shooter_fouled
+            description: True when the shooter was fouled.
+            data_tests:
+              - not_null

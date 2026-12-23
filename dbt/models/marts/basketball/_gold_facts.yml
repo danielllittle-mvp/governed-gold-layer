@@ -1,0 +1,120 @@
+version: 2
+models:
+  - name: gold_possession
+    description: One row per possession.
+    data_tests:
+      - points_match_final_score:
+          arguments:
+            game_model: ref('gold_game')
+    columns:
+      - name: possession_id
+        description: Primary key.
+        data_tests:
+          - unique
+          - not_null
+      - name: game_id
+        description: Game, or '-1' when unmatched.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_game')
+                field: game_id
+              config:
+                severity: warn
+      - name: offense_team_id
+        description: Team with the ball.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_team')
+                field: team_id
+              config:
+                severity: warn
+      - name: defense_team_id
+        description: Defending team.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_team')
+                field: team_id
+              config:
+                severity: warn
+      - name: game_date
+        description: Date of the game.
+      - name: period
+        description: Period number.
+      - name: seconds_remaining
+        description: Seconds left in the period at the start.
+      - name: score_margin
+        description: Offense score minus defense score at the start.
+      - name: points
+        description: Points scored, including free throws.
+      - name: ended_in_turnover
+        description: True when the possession ended in a turnover.
+      - name: is_garbage_time
+        description: True late in the fourth quarter with a wide margin.  Thresholds are set
+          in dbt_project.yml.
+  - name: gold_shot
+    description: One row per shot attempt.
+    columns:
+      - name: shot_id
+        description: Primary key.
+        data_tests:
+          - unique
+          - not_null
+      - name: possession_id
+        description: Possession of the shot.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('gold_possession')
+                field: possession_id
+              config:
+                severity: warn
+      - name: game_id
+        description: Game, or '-1' when unmatched.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_game')
+                field: game_id
+              config:
+                severity: warn
+      - name: team_id
+        description: Shooting team.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_team')
+                field: team_id
+              config:
+                severity: warn
+      - name: shooter_id
+        description: Player, or '-1' when unmatched.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_player')
+                field: player_id
+              config:
+                severity: warn
+      - name: game_date
+        description: Date of the game.
+      - name: location_x
+        description: Court position, in feet.
+      - name: location_y
+        description: Court position, in feet.
+      - name: shot_value
+        description: 2 or 3.
+      - name: shot_made
+        description: True when the shot was made.
+      - name: shooter_fouled
+        description: True when the shooter was fouled.
+      - name: counts_as_fga
+        description: False when the shooter was fouled and missed.

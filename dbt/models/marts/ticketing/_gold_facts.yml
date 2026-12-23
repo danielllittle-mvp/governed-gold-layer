@@ -1,0 +1,56 @@
+version: 2
+models:
+  - name: gold_ticket_sale
+    description: One row per seat per ticket transaction.  Refund amounts are negative.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - transaction_id
+              - seat_id
+      - revenue_reconciles:
+          arguments:
+            silver: source('ticketing', 'silver_ticket_transactions')
+    columns:
+      - name: transaction_id
+        description: Transaction identifier.  Part of the key.
+        data_tests:
+          - not_null
+      - name: seat_id
+        description: Seat identifier.  Part of the key.
+        data_tests:
+          - not_null
+      - name: game_id
+        description: Game, or '-1' when unmatched.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_game')
+                field: game_id
+              config:
+                severity: warn
+      - name: account_id
+        description: Customer account.
+      - name: transaction_type
+        description: Sale, refund or comp.
+      - name: sale_date
+        description: Date of the transaction.
+        data_tests:
+          - not_null
+      - name: game_date
+        description: Date of the game.  Null when the game is unmatched.
+      - name: face_value
+        description: Signed printed price.
+      - name: discount
+        description: Signed discount.
+      - name: fee
+        description: Signed service fee.
+      - name: tax
+        description: Signed tax.
+      - name: gross_amount
+        description: Face value less discount, plus fee and tax.  Zero for refunds.
+      - name: net_amount
+        description: Signed face value less discount, excluding fee and tax.
+      - name: net_paid_seats
+        description: 1 for a sale, -1 for a refund and 0 for a comp.

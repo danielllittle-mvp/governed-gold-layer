@@ -1,0 +1,113 @@
+# Canonical metric definitions.  Each metric is defined here and nowhere else.
+# Ratios: sum the numerator, sum the denominator, then divide.  Never average them.
+# combine_at: total each component to this grain before joining, so nothing is
+# counted twice.
+# verified: set to true only after the owner approves the definition.
+metrics:
+  - name: gross_ticket_sales
+    description: Face value less discounts, plus fees and taxes, before refunds.
+    owner: ticketing
+    consumers:
+      - ticketing
+    source: gold_ticket_sale
+    expression: sum(gross_amount)
+    dates:
+      - sale_date
+      - game_date
+    additive: true
+    verified: false
+  - name: net_ticket_revenue
+    description: Face value less discounts, net of refunds, excluding fees and taxes.
+    owner: ticketing
+    consumers:
+      - ticketing
+      - corporate_reporting
+    source: gold_ticket_sale
+    expression: sum(net_amount)
+    dates:
+      - sale_date
+      - game_date
+    additive: true
+    verified: false
+  - name: average_ticket_price
+    description: Net ticket revenue divided by net paid seats.
+    owner: ticketing
+    consumers:
+      - ticketing
+      - corporate_reporting
+    source: gold_ticket_sale
+    numerator: sum(net_amount)
+    denominator: sum(net_paid_seats)
+    dates:
+      - sale_date
+      - game_date
+    additive: false
+    verified: false
+  - name: sponsorship_delivery_rate
+    description: Units delivered, capped at the contracted number for each asset and game, divided by units contracted.
+    owner: partnerships
+    consumers:
+      - partnerships
+      - corporate_reporting
+    source: gold_sponsorship_delivery
+    numerator: sum(units_credited)
+    denominator: sum(units_contracted)
+    dates:
+      - game_date
+    additive: false
+    verified: false
+  - name: points_per_possession
+    description: Points divided by counted possessions.
+    owner: basketball_operations
+    consumers:
+      - basketball_operations
+      - corporate_reporting
+    source: gold_possession
+    numerator: sum(points)
+    denominator: count(possession_id)
+    dates:
+      - game_date
+    additive: false
+    verified: false
+  - name: points_per_possession_competitive
+    description: Points divided by counted possessions, excluding garbage time.
+    owner: basketball_operations
+    consumers:
+      - basketball_operations
+    source: gold_possession
+    numerator: sum(points)
+    denominator: count(possession_id)
+    filter: not is_garbage_time
+    dates:
+      - game_date
+    additive: false
+    verified: false
+  - name: effective_field_goal_pct
+    description: Made field goals, with threes weighted 1.5, divided by field goal attempts.
+    owner: basketball_operations
+    consumers:
+      - basketball_operations
+    source: gold_shot
+    numerator: sum(case when shot_made and shot_value = 3 then 1.5 when shot_made then 1 else
+      0 end)
+    denominator: count(shot_id)
+    filter: counts_as_fga
+    dates:
+      - game_date
+    additive: false
+    verified: false
+  - name: total_game_revenue
+    description: Net ticket revenue plus delivered sponsorship value.
+    owner: corporate_reporting
+    consumers:
+      - corporate_reporting
+    components:
+      - source: gold_ticket_sale
+        expression: sum(net_amount)
+      - source: gold_sponsorship_delivery
+        expression: sum(delivered_value)
+    combine_at: game_id
+    dates:
+      - game_date
+    additive: true
+    verified: false

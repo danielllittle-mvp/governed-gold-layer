@@ -1,0 +1,23 @@
+version: 2
+models:
+  - name: gold_player
+    description: One row per player, plus an unknown member.  Joins the statistics and tracking
+      feeds.
+    columns:
+      - name: player_id
+        description: Primary key and canonical identifier.  '-1' is the unknown member.
+        data_tests:
+          - unique
+          - not_null
+      - name: stats_player_id
+        description: Identifier in the statistics feed.
+        data_tests:
+          - unique
+      - name: tracking_player_id
+        description: Identifier in the tracking feed.
+        data_tests:
+          - unique
+      - name: player_name
+        description: Player name, from the statistics feed when available.
+      - name: position
+        description: Listed position.
