@@ -2,6 +2,9 @@ version: 2
 models:
   - name: gold_ticket_sale
     description: One row per seat per ticket transaction.  Refund amounts are negative.
+    config:
+      meta:
+        owner: ticketing
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
