@@ -1,0 +1,468 @@
+:root {
+  color-scheme: light dark;
+  --ground: #f5f8f9;
+  --surface: #ffffff;
+  --ink: #14242d;
+  --quiet: #536670;
+  --rule: #d5dfe3;
+  --total: #1d4d63;
+  --less: #d9581c;
+  --more: #257de0;
+  --good: #006c3a;
+  --problem: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #10191e;
+    --surface: #17232a;
+    --ink: #e8eff2;
+    --quiet: #9db0b9;
+    --rule: #2c3c45;
+    --total: #a9c6d3;
+    --less: #e76624;
+    --more: #338ced;
+    --good: #4cc38a;
+    --problem: #ff8a80;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 1rem/1.5 "Archivo Variable", system-ui, sans-serif;
+}
+
+code {
+  font: 0.875em/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:focus-visible {
+  outline: 3px solid var(--more);
+  outline-offset: 2px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Frame */
+
+.masthead,
+main,
+footer {
+  max-width: 70rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 2.5rem;
+  padding-block: 1.25rem 0;
+}
+
+.masthead-name {
+  font-weight: 700;
+  font-stretch: 115%;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+nav a {
+  padding-block: 0.5rem;
+  border-bottom: 3px solid transparent;
+  color: var(--quiet);
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: var(--ink);
+}
+
+nav a[aria-current] {
+  border-color: var(--total);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+main {
+  padding-block: 2rem 3rem;
+}
+
+footer {
+  padding-block: 1rem 2rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+/* Text */
+
+h1 {
+  max-width: 30ch;
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  font-stretch: 112%;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+section {
+  margin-top: 2.5rem;
+}
+
+.lede {
+  max-width: 62ch;
+  margin: 0 0 2rem;
+  color: var(--quiet);
+  font-size: 1.0625rem;
+}
+
+small {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.notice {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--quiet);
+}
+
+.notice-problem {
+  color: var(--ink);
+}
+
+.verdict {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+  color: var(--good);
+  font-weight: 600;
+}
+
+.verdict-problem {
+  color: var(--problem);
+}
+
+/* Controls */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.controls label {
+  font-weight: 600;
+}
+
+select {
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--quiet);
+  border-radius: 4px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.reloading {
+  color: var(--quiet);
+}
+
+[aria-busy="true"] {
+  opacity: 0.55;
+}
+
+/* The walk: a statement and a chart in the same rows */
+
+.walk {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.walk th,
+.walk td {
+  height: 3.25rem;
+  padding: 0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.walk tbody th {
+  width: 17rem;
+  padding-right: 1.5rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.walk-total > * {
+  border-top: 1px solid var(--rule);
+}
+
+.walk-total:last-child > * {
+  border-bottom: 1px solid var(--rule);
+}
+
+.walk tbody .walk-total th,
+.walk-total .amount {
+  font-weight: 700;
+}
+
+.walk-total .amount {
+  font-size: 1.125rem;
+}
+
+.track {
+  position: relative;
+  height: 3.25rem;
+}
+
+.bar {
+  position: absolute;
+  top: 50%;
+  min-width: 2px;
+  height: 1.375rem;
+  transform: translateY(-50%);
+  transition:
+    left 240ms ease-out,
+    width 240ms ease-out;
+}
+
+.bar-total {
+  border-radius: 0 4px 4px 0;
+  background: var(--total);
+}
+
+.bar-less {
+  border-radius: 4px 0 0 4px;
+  background: var(--less);
+}
+
+.bar-more {
+  border-radius: 0 4px 4px 0;
+  background: var(--more);
+}
+
+/* Carries the running amount down to the next row. */
+.connector {
+  position: absolute;
+  top: calc(50% + 0.6875rem);
+  width: 1px;
+  height: calc(100% - 1.375rem);
+  margin-left: -1px;
+  background: var(--quiet);
+  opacity: 0.6;
+}
+
+.walk .amount {
+  width: 8rem;
+  padding-left: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.walk-metric {
+  width: 13rem;
+  padding-left: 2rem !important;
+  color: var(--quiet);
+}
+
+/* Tables of figures */
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 2rem 4rem;
+  align-items: start;
+}
+
+.figures {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.figures caption {
+  padding-bottom: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 650;
+  text-align: left;
+}
+
+.figures th,
+.figures td {
+  padding: 0.75rem 0 0.75rem 1.5rem;
+  border-top: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.figures th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.figures thead th {
+  padding-block: 0.375rem;
+  border: 0;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 400;
+  vertical-align: bottom;
+}
+
+.figures tbody th {
+  font-weight: 400;
+}
+
+.figures tbody td {
+  font-weight: 600;
+}
+
+.quarantine th,
+.quarantine td,
+.quarantine tbody td {
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Catalog */
+
+dl,
+dd {
+  margin: 0;
+}
+
+.metric {
+  display: grid;
+  grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+  gap: 0.25rem 2rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.metric dt {
+  overflow-wrap: anywhere;
+}
+
+.metric p {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.metric .used-by,
+.metric details {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.tag {
+  display: block;
+  color: var(--problem);
+  font-size: 0.875rem;
+}
+
+summary {
+  width: fit-content;
+  padding-block: 0.25rem;
+  cursor: pointer;
+}
+
+.calculation {
+  display: block;
+  margin-block: 0.25rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 60rem) {
+  .walk-metric {
+    display: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .walk tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding-top: 0.625rem;
+  }
+
+  .walk th,
+  .walk tbody th,
+  .walk td,
+  .walk .amount {
+    width: auto;
+    height: auto;
+    border: 0;
+  }
+
+  .walk-total > *,
+  .walk-total:last-child > * {
+    border: 0;
+  }
+
+  .walk-total {
+    border-top: 1px solid var(--rule);
+  }
+
+  .walk-plot {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .track {
+    height: 2.25rem;
+  }
+
+  .connector {
+    display: none;
+  }
+
+  .metric {
+    grid-template-columns: 1fr;
+  }
+
+  .quarantine {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}
