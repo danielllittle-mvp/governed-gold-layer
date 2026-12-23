@@ -22,9 +22,17 @@ STAGING = "staging"
 AUDIT = "load_audit"
 ROWS_PER_INSERT = 1000
 
+# Exit codes that a scheduler can act on.  Any other failure exits with 1.
+QUARANTINED = 3
+ALREADY_LOADED = 4
+
 
 class BatchError(Exception):
     """The batch cannot be loaded as requested."""
+
+
+class AlreadyLoadedError(BatchError):
+    """The batch is in silver, so there is nothing to load."""
 
 
 def literal(value, column_type):
@@ -189,7 +197,7 @@ class Loader:
             self.clear()
         statuses = self.statuses(batch_id)
         if "published" in statuses:
-            raise BatchError(f"Batch {batch_id} is already loaded")
+            raise AlreadyLoadedError(f"Batch {batch_id} is already loaded")
         if "publishing" in statuses:
             raise BatchError(
                 f"An earlier load of {batch_id} was interrupted.  "
@@ -250,6 +258,9 @@ def main():
             loader = Loader(run, CATALOGS[args.target])
             print(f"Loading {args.folder} into {loader.catalog} ...")
             failures = loader.load(args.folder, args.replace, args.bypass_checks)
+    except AlreadyLoadedError as error:
+        print(error)
+        sys.exit(ALREADY_LOADED)
     except BatchError as error:
         sys.exit(str(error))
 
@@ -257,7 +268,7 @@ def main():
         print("QUARANTINED: silver was not changed.", file=sys.stderr)
         for name, failure, count in failures:
             print(f"  {name}: {failure} ({count} rows)", file=sys.stderr)
-        sys.exit(1)
+        sys.exit(QUARANTINED)
     print("Published to silver.")
 
 
