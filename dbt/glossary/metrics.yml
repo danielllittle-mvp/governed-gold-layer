@@ -61,7 +61,7 @@ metrics:
       - sale_date
       - game_date
     additive: true
-    verified: false
+    verified: true
   - name: ticket_taxes
     description: Taxes charged on tickets sold, before refunds.
     owner: ticketing
@@ -74,7 +74,7 @@ metrics:
       - sale_date
       - game_date
     additive: true
-    verified: false
+    verified: true
   - name: ticket_refunds
     description: Face value less discounts returned to customers, as a positive amount.
     owner: ticketing
@@ -87,7 +87,7 @@ metrics:
       - sale_date
       - game_date
     additive: true
-    verified: false
+    verified: true
   - name: average_ticket_price
     description: Net ticket revenue divided by net paid seats.
     owner: ticketing

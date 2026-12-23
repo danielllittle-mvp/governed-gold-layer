@@ -3,6 +3,9 @@ models:
   - name: gold_player
     description: One row per player, plus an unknown member.  Joins the statistics and tracking
       feeds.
+    config:
+      meta:
+        owner: basketball_operations
     columns:
       - name: player_id
         description: Primary key and canonical identifier.  '-1' is the unknown member.

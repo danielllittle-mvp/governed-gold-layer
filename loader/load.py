@@ -164,8 +164,7 @@ class Loader:
 
     def quarantine(self, batch_id, failures):
         values = ", ".join(
-            f"({literal(batch_id, 'STRING')}, '{name}', '{failure}', {count}, "
-            "current_timestamp())"
+            f"({literal(batch_id, 'STRING')}, '{name}', '{failure}', {count}, current_timestamp())"
             for name, failure, count in failures
         )
         self.run(f"INSERT INTO {self.audit('batch_failures')} VALUES {values}")
@@ -176,10 +175,7 @@ class Loader:
         self.record(batch_id, "publishing")
         for name in names:
             columns = ", ".join(TABLES[name].columns)
-            self.run(
-                f"INSERT INTO {self.silver(name)} "
-                f"SELECT {columns} FROM {self.staged(name)}"
-            )
+            self.run(f"INSERT INTO {self.silver(name)} SELECT {columns} FROM {self.staged(name)}")
         self.record(batch_id, "published")
 
     def load(self, folder, replace=False, bypass_checks=False):

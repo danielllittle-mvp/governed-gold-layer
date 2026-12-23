@@ -2,6 +2,9 @@ version: 2
 models:
   - name: gold_sponsorship_delivery
     description: One row per contracted asset per game.
+    config:
+      meta:
+        owner: partnerships
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:

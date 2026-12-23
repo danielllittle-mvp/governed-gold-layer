@@ -2,6 +2,9 @@ version: 2
 models:
   - name: gold_possession
     description: One row per possession.
+    config:
+      meta:
+        owner: basketball_operations
     data_tests:
       - points_match_final_score:
           arguments:
@@ -59,6 +62,9 @@ models:
           in dbt_project.yml.
   - name: gold_shot
     description: One row per shot attempt.
+    config:
+      meta:
+        owner: basketball_operations
     columns:
       - name: shot_id
         description: Primary key.

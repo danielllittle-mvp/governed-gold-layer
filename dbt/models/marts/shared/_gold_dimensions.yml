@@ -2,6 +2,9 @@ version: 2
 models:
   - name: gold_game
     description: One row per game, plus an unknown member.
+    config:
+      meta:
+        owner: data_platform
     columns:
       - name: game_id
         description: Primary key.  '-1' is the unknown member.
@@ -26,6 +29,9 @@ models:
         description: Final away score.
   - name: gold_team
     description: One row per team, plus an unknown member.
+    config:
+      meta:
+        owner: data_platform
     columns:
       - name: team_id
         description: Primary key.  '-1' is the unknown member.
