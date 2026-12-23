@@ -60,10 +60,28 @@ jobs:
       - run: npm ci
       - run: npm run build
 
+  # Airflow has its own environment, separate from dbt.
+  workflow:
+    name: Workflow import
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install Airflow
+        run: |
+          version=$(sed -n 's/^apache-airflow==//p' dags/requirements.txt)
+          pip install -r dags/requirements.txt --constraint \
+            "https://raw.githubusercontent.com/apache/airflow/constraints-${version}/constraints-3.12.txt"
+      - name: Import the workflow
+        run: python dags/governed_gold_layer.py
+
   # Runs once the repository has a Databricks host.  See the README.
   development:
     name: Build in development
-    needs: [checks, interface]
+    needs: [checks, interface, workflow]
     if: >-
       github.event_name == 'pull_request'
       && github.event.pull_request.head.repo.full_name == github.repository
@@ -98,7 +116,7 @@ jobs:
   # Runs after a merge, and only when DEPLOY_PRODUCTION is set to true.
   production:
     name: Deploy to production
-    needs: [checks, interface]
+    needs: [checks, interface, workflow]
     if: >-
       github.event_name == 'push'
       && vars.DBT_DATABRICKS_HOST != ''

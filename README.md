@@ -32,6 +32,7 @@ Metrics are defined in `dbt/glossary/metrics.yml` and nowhere else.  Each entry 
 generator/             synthetic data, including batches with planted defects
 loader/                batch checks, quarantine and silver load
 semantic/              publishes and checks the metric views
+dags/                  Airflow workflow
 ci/                    checks gold models against the project standard
 tests/                 Python unit tests
 docs/decisions/        architecture decision records
@@ -107,6 +108,39 @@ order by month;
 Ratios are stored as a numerator and a denominator, so they remain correct at any level of detail.  `total_game_revenue` combines two departments.  Each part is totaled per game before the parts are joined, so no revenue is counted twice.
 
 The `check` command calculates every metric directly from the gold views and compares it with the published result, for each game and in total.  It fails when a published view has been edited by hand, or when the glossary has changed and has not been published.
+
+## Scheduled workflow
+
+An Airflow workflow, `governed_gold_layer`, runs the same commands in order: generate a batch, load it, build and test gold, publish the metrics, and check them.  It is scheduled daily at 06:00 UTC and is paused until it is turned on.
+
+| Result of the load | What the workflow does |
+| --- | --- |
+| Published | Continues to the build |
+| Already in silver | Skips the load, and still tests gold and the metrics |
+| Quarantined | Stops without another attempt, because the data itself is wrong |
+| Any other failure | Tries once more after two minutes, then stops |
+
+Airflow and dbt require different package versions, so Airflow is installed in its own environment.  `GOLD_PYTHON` tells the workflow where to find the project environment.
+
+```bash
+conda create -y -n airflow python=3.12
+conda activate airflow
+pip install -r dags/requirements.txt --constraint \
+  "https://raw.githubusercontent.com/apache/airflow/constraints-3.4.1/constraints-3.12.txt"
+
+source .env
+export GOLD_PYTHON="$(conda run -n governed-gold which python)"
+export AIRFLOW_HOME="$PWD/.airflow"
+export AIRFLOW__CORE__DAGS_FOLDER="$PWD/dags"
+export AIRFLOW__CORE__LOAD_EXAMPLES=False
+airflow db migrate
+
+# Run the workflow once, from start to finish.
+airflow dags test governed_gold_layer
+airflow dags test governed_gold_layer --conf '{"batch": "duplicate_tickets"}'
+```
+
+On an Intel Mac, change `libcst` to 1.8.6 in the constraints file, because 1.9.0 has no prebuilt package for that platform.  On macOS, also set `OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES` and `no_proxy='*'` before starting Airflow.  The command `airflow standalone` starts the web interface and the schedule.
 
 ## Reconciliation application
 

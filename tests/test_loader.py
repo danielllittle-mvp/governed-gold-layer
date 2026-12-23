@@ -1,5 +1,5 @@
 import pytest
-from load import BatchError, Loader, literal, read_batch
+from load import AlreadyLoadedError, BatchError, Loader, literal, read_batch
 
 TEAMS = "team_id,team_name\n"
 
@@ -70,3 +70,13 @@ def test_a_failed_batch_never_reaches_silver(tmp_path):
         ("silver_teams", "duplicate key in batch", 1)
     ]
     assert not warehouse.reached_silver()
+
+
+def test_a_batch_is_loaded_only_once(tmp_path):
+    write(tmp_path, "silver_teams", TEAMS + "TM01,Club 01\n")
+
+    def warehouse(statement):
+        return [("published",)] if "SELECT status" in statement else []
+
+    with pytest.raises(AlreadyLoadedError):
+        Loader(warehouse, "dev").load(tmp_path)
