@@ -6,7 +6,7 @@ All data in this project is synthetic.  No real team, player, customer, sponsor 
 
 ## Current status
 
-This is the starter release.  It contains the dbt project: source declarations, seven gold views, data tests and the metrics glossary.  It does not yet create the silver tables, and the glossary is not yet published as Databricks metric views.  The project therefore requires the silver tables listed in `dbt/models/staging/_sources.yml` before it can be run.
+The project generates synthetic data, checks it, loads it into silver and builds seven tested gold views.  The metrics are defined in the glossary but are not yet published as Databricks metric views.
 
 ## Design
 
@@ -29,6 +29,8 @@ Metrics are defined in `dbt/glossary/metrics.yml` and nowhere else.  Each entry 
 ## Layout
 
 ```
+generator/             synthetic data, including batches with planted defects
+loader/                batch checks, quarantine and silver load
 dbt/
   dbt_project.yml      view default, persisted descriptions, thresholds
   profiles.yml         dev and prod targets, no secrets
@@ -42,14 +44,17 @@ dbt/
 
 ## Running the project
 
-A Databricks workspace with Unity Catalog and a SQL warehouse is required.  The development target uses the catalog `dev_governed` and the production target uses `governed`.
+Python 3.10 or later is required, and 3.12 is recommended.  A Databricks workspace with Unity Catalog and a SQL warehouse is also required.  The development target uses the catalog `dev_governed` and the production target uses `governed`.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 cp .env.example .env      # add the host, warehouse path and token
 source .env
+
+python generator/generate.py season
+python loader/load.py data/season
 
 cd dbt
 dbt deps  --profiles-dir .
@@ -57,3 +62,22 @@ dbt build --profiles-dir .
 ```
 
 Use `dbt build` and not `dbt run`.  The build command runs each test immediately after its model, so a failure stops the models that depend on it.
+
+## Loading and quarantine
+
+Each batch is staged and checked before any of it reaches silver.  The loader looks for values of the wrong type, missing values, duplicate keys and keys that silver already holds.  If any table fails, the entire batch is quarantined, the reason is recorded in the `load_audit` schema, and silver is left unchanged.
+
+This control sits ahead of silver because a view shows whatever silver contains.  The dbt tests are a second control for problems that a single table cannot reveal.
+
+| Batch | Planted defect | Expected result |
+| --- | --- | --- |
+| `season` | None | Published, and all tests pass |
+| `duplicate_tickets` | 25 repeated ticket rows | Quarantined by the loader |
+| `unmatched_sponsorship` | Two rows for an unknown game | Published, then dbt warns |
+| `missing_free_throw` | One point missing from a game | Published, then the dbt build fails |
+
+Two loader options are available in development only.  `--bypass-checks` loads a batch without checks, which shows the dbt tests catching what the loader would have stopped.  `--replace` empties every silver table first, which restores a clean state:
+
+```bash
+python loader/load.py data/season --replace
+```
