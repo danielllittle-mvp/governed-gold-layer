@@ -6,7 +6,7 @@ All data in this project is synthetic.  No real team, player, customer, sponsor 
 
 ## Current status
 
-The project generates synthetic data, checks it, loads it into silver and builds seven tested gold views.  The metrics are defined in the glossary but are not yet published as Databricks metric views.
+The project generates synthetic data, checks it, loads it into silver and builds seven tested gold views.  Eight metrics are published from the glossary as Databricks metric views, and a check confirms that they match it.
 
 ## Design
 
@@ -24,13 +24,14 @@ Databricks does not enforce primary, foreign or unique keys.  Each model therefo
 | `gold_possession` | One row per possession |
 | `gold_shot` | One row per shot attempt |
 
-Metrics are defined in `dbt/glossary/metrics.yml` and nowhere else.  Each entry remains marked `verified: false` until its owner approves the definition.
+Metrics are defined in `dbt/glossary/metrics.yml` and nowhere else.  Each entry remains marked `verified: false` until its owner approves the definition, and an unverified metric cannot be published to production.
 
 ## Layout
 
 ```
 generator/             synthetic data, including batches with planted defects
 loader/                batch checks, quarantine and silver load
+semantic/              publishes and checks the metric views
 dbt/
   dbt_project.yml      view default, persisted descriptions, thresholds
   profiles.yml         dev and prod targets, no secrets
@@ -59,6 +60,10 @@ python loader/load.py data/season
 cd dbt
 dbt deps  --profiles-dir .
 dbt build --profiles-dir .
+cd ..
+
+python semantic/metric_views.py publish
+python semantic/metric_views.py check
 ```
 
 Use `dbt build` and not `dbt run`.  The build command runs each test immediately after its model, so a failure stops the models that depend on it.
@@ -81,3 +86,19 @@ Two loader options are available in development only.  `--bypass-checks` loads a
 ```bash
 python loader/load.py data/season --replace
 ```
+
+## Semantic layer
+
+The metric views are generated from `dbt/glossary/metrics.yml`, so a definition is changed in one place and reaches every consumer.  The available metric views are `metrics_ticket_sale`, `metrics_sponsorship_delivery`, `metrics_possession`, `metrics_shot` and `metrics_game_revenue`.
+
+```sql
+-- The same metric answers two departments, by sale date and by game date.
+select date_trunc('month', sale_date) as month, measure(net_ticket_revenue)
+from dev_governed.analytics.metrics_ticket_sale
+group by all
+order by month;
+```
+
+Ratios are stored as a numerator and a denominator, so they remain correct at any level of detail.  `total_game_revenue` combines two departments.  Each part is totaled per game before the parts are joined, so no revenue is counted twice.
+
+The `check` command calculates every metric directly from the gold views and compares it with the published result, for each game and in total.  It fails when a published view has been edited by hand, or when the glossary has changed and has not been published.
