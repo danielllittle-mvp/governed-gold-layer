@@ -35,7 +35,7 @@ metrics:
       - sale_date
       - game_date
     additive: true
-    verified: false
+    verified: true
   - name: net_ticket_revenue
     description: Face value less discounts, net of refunds, excluding fees and taxes.
     owner: ticketing
@@ -48,7 +48,7 @@ metrics:
       - sale_date
       - game_date
     additive: true
-    verified: false
+    verified: true
   - name: average_ticket_price
     description: Net ticket revenue divided by net paid seats.
     owner: ticketing
@@ -62,7 +62,7 @@ metrics:
       - sale_date
       - game_date
     additive: false
-    verified: false
+    verified: true
   - name: sponsorship_delivery_rate
     description: Units delivered, capped at the contracted number for each asset and game, divided by units contracted.
     owner: partnerships
@@ -75,7 +75,7 @@ metrics:
     dates:
       - game_date
     additive: false
-    verified: false
+    verified: true
   - name: points_per_possession
     description: Points divided by counted possessions.
     owner: basketball_operations
@@ -88,7 +88,7 @@ metrics:
     dates:
       - game_date
     additive: false
-    verified: false
+    verified: true
   - name: points_per_possession_competitive
     description: Points divided by counted possessions, excluding garbage time.
     owner: basketball_operations
@@ -101,7 +101,7 @@ metrics:
     dates:
       - game_date
     additive: false
-    verified: false
+    verified: true
   - name: effective_field_goal_pct
     description: Made field goals, with threes weighted 1.5, divided by field goal attempts.
     owner: basketball_operations
@@ -115,7 +115,7 @@ metrics:
     dates:
       - game_date
     additive: false
-    verified: false
+    verified: true
   - name: total_game_revenue
     description: Net ticket revenue plus delivered sponsorship value.
     owner: corporate_reporting
@@ -133,4 +133,4 @@ metrics:
     dates:
       - game_date
     additive: true
-    verified: false
+    verified: true
